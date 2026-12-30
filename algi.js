@@ -78,7 +78,7 @@ class Fuzyon{
       const S=this.siki;
       if(!p.ref||!p.ref.length||!p.yer){x.v=0;continue;} // ogretilmemis davul vurusla calmaz
       // bostaki kipirdanma da ogrenildiyse esik onun ustune cikar (vurusun %85'ini gecmeden)
-      const yer=x.e/Math.max(2.5*S,p.yer*YER*S*(x.kick?1.3:1),Math.min((p.bos||0)*1.15*S,p.yer*.85));
+      const yer=x.e/Math.max(p.yer*YER*S*(x.kick?1.3:1),Math.min((p.bos||0)*1.15*S,p.yer*.85));
       if(x.kick)x.v=Math.min(yer,x.geo/.35);
       else x.v=Math.min(yer,H/((p.mag||1)*MAG*S),x.ref/(p.esik*BEN*S));}
     const el=r.filter(x=>!x.kick).sort((a,b)=>b.p-a.p)[0],ay=r.filter(x=>x.kick).sort((a,b)=>b.v-a.v)[0];

@@ -62,7 +62,7 @@ function bosKare(t){const b=ogr.bos,g=t-b.t;if(g<0){$('oy').textContent='Şimdi 
 function ogrBitti(){ogr=null;kur();ogrYaz();const sg=pads.filter(p=>p.sagir).map(p=>T[p.tur][0]);mesaj(sg.length?'Öğrendim. Mikrofon şunları duymuyor, onları görüntüyle çalacağım: '+sg.join(', '):'Öğrendim. Çalabilirsin!',7000);modSec('cal');}
 function ogrKare(t){if(!ogr)return;if(ogr.bos){bosKare(t);return;}const p=ogr.s[ogr.i],i=pads.indexOf(p);if(i<0)return;ogr.bas??=t;if(t<(ogr.t||0)){ogr.bekle=null;return;}
   const o=ogr.bekle,e=algi.yerel(i);
-  if(o){const y=t-o.t;if(y<fz.bek)return;if(e>3){ogr.bekle=null;ogrAl(p,o,t);}else if(y>fz.sabir){ogr.bekle=null;$('oy').textContent='Ses duydum ama işaretli yerde hareket görmedim, saymadım. İşaretin yeri doğru mu? Kaldı: '+(OGR-ogr.n);}return;}
+  if(o){const y=t-o.t;if(y<fz.bek)return;if(e>2.2){ogr.bekle=null;ogrAl(p,o,t);}else if(y>fz.sabir){ogr.bekle=null;$('oy').textContent='Ses duydum ama işaretli yerde hareket görmedim, saymadım. İşaretin yeri doğru mu? Kaldı: '+(OGR-ogr.n);}return;}
   // mikrofon bu davulu hic duymuyorsa goruntuyle ogren
   if(!(p.pks&&p.pks.length)&&t-ogr.bas>4000){const h=algi.hist;if(h.length>3){const a=h[h.length-1].e[i],b=h[h.length-2].e[i],c=h[h.length-3].e[i];if(b>5&&b>a&&b>=c)ogrAl(p,null,t);}}}
 function ogrAl(p,o,t){ogr.t=t+260;(p.ref??=[]).push(algi.sig());(p.mags??=[]).push(algi.hareket());(p.yers??=[]).push(algi.yerel(pads.indexOf(p)));p.pks??=[];if(o){p.pks.push(o.pk);(p.ses??=[]).push(Fuzyon.birim(o.b));}
