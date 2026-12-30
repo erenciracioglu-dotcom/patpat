@@ -1,0 +1,45 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Patpat</title><meta name="description" content="Kamerayı koltuğa çevir, neye vurursan o davul olsun.">
+<style>
+:root{--kece:#20302b;--kece2:#2a3e37;--iplik:#f3e6cd;--soluk:#a9b5a4;--hardal:#f0b23e;--kiremit:#e2674a;--cizgi:#48604f}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--kece);color:var(--iplik);font:15px/1.4 "Segoe UI",system-ui,sans-serif;overflow:hidden}
+#uyg{display:grid;grid-template:auto 1fr auto/1fr 290px;height:100%}
+header{grid-column:1/3;display:flex;align-items:center;gap:22px;padding:10px 18px;border-bottom:2px dashed var(--cizgi)}
+h1{font:800 25px/1 "Trebuchet MS","Segoe UI",sans-serif;letter-spacing:-.5px;margin:0}h1 i{font-style:normal;color:var(--hardal)}
+button,select{font:inherit;color:var(--iplik);background:var(--kece2);border:1px solid var(--cizgi);border-radius:8px;padding:8px 13px;cursor:pointer}
+button:hover{border-color:var(--iplik)}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--hardal);outline-offset:2px}button:disabled{opacity:.4;cursor:default}
+button.ana{background:var(--hardal);color:#2a1d04;border-color:var(--hardal);font-weight:700}
+#adim{display:flex;gap:6px}#adim button{border-radius:20px}#adim button[aria-pressed=true]{background:var(--iplik);color:var(--kece);font-weight:700}
+#sag{margin-left:auto;display:flex;gap:8px}
+#sahne{position:relative;overflow:hidden;background:#141f1b;min-width:0;min-height:0}#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+aside{border-left:2px dashed var(--cizgi);padding:14px 16px;overflow:auto;display:flex;flex-direction:column;gap:13px}
+aside h2{font-size:15px;margin:0 0 5px}aside p{margin:0;color:var(--soluk);font-size:14px}.sat{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+label.a{display:block;font-size:13.5px;color:var(--soluk)}label.a input[type=range],label.a select{width:100%;margin-top:4px;accent-color:var(--hardal)}
+.bol{border-top:1px solid var(--cizgi);padding-top:12px}
+#liste{display:flex;flex-direction:column;gap:3px}#liste div{display:grid;grid-template-columns:12px 1fr auto;gap:9px;align-items:center;padding:4px 7px;border-radius:7px;font-size:14px;cursor:pointer}#liste div:hover,#liste .sec{background:var(--kece2)}#liste b{width:12px;height:12px;border-radius:50%}#liste span{color:var(--soluk);font-size:12.5px}
+#mik{height:9px;background:#141f1b;border-radius:5px;position:relative;overflow:hidden}#mik i{position:absolute;inset:0;transform-origin:0 0;background:#7fb98a;transform:scaleX(0)}#mik u{position:absolute;top:0;bottom:0;width:2px;background:var(--kiremit)}
+footer{grid-column:1/3;border-top:2px dashed var(--cizgi);display:flex;align-items:center;gap:18px;padding:6px 18px;height:74px}#say{font:700 30px/1 "Trebuchet MS",sans-serif;font-variant-numeric:tabular-nums;min-width:70px}#say small{display:block;font:12px "Segoe UI";color:var(--soluk);margin-top:3px}#serit{flex:1;height:60px;min-width:0}
+#kapi{position:absolute;inset:0;display:grid;place-items:center;background:var(--kece);z-index:5;overflow:auto}#kapi>div{max-width:520px;padding:28px}#kapi h2{font:800 38px/1.08 "Trebuchet MS",sans-serif;margin:0 0 14px;text-wrap:balance}#kapi p{color:var(--soluk);margin:0 0 18px;font-size:16px}
+#menu{position:absolute;z-index:4;background:var(--kece2);border:1px solid var(--iplik);border-radius:10px;padding:8px;display:none;gap:6px;align-items:center}
+#msj{position:absolute;width:max-content;left:50%;top:16px;transform:translateX(-50%);background:var(--iplik);color:var(--kece);padding:9px 17px;border-radius:9px;font-weight:600;display:none;z-index:3;max-width:86%;text-align:center}
+[hidden]{display:none!important}@media(max-width:800px){#uyg{grid-template:auto minmax(0,1fr) minmax(0,36%) auto/minmax(0,1fr);height:100dvh}header,footer{grid-column:1}header{gap:8px 10px;padding:8px 12px;flex-wrap:wrap}h1{font-size:21px}#adim button,#sag button{padding:8px 11px;font-size:14px}aside{border-left:0;border-top:2px dashed var(--cizgi);padding:11px 14px}footer{height:56px;padding:4px 12px;gap:10px}#serit{height:46px}#kapi h2{font-size:31px}}
+@media(max-height:480px) and (orientation:landscape){#uyg{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 250px;height:100dvh}header{grid-column:1/3;padding:5px 12px;flex-wrap:nowrap}aside{border-top:0;border-left:2px dashed var(--cizgi)}footer{display:none}#kapi h2{font-size:27px;margin-bottom:8px}#kapi p{font-size:14px;margin-bottom:10px}}
+</style></head><body><div id="uyg">
+<header><h1>pat<i>pat</i></h1><div id="adim"><button data-a="kur">1. Kur</button><button data-a="ogret">2. Öğret</button><button data-a="cal">3. Çal</button></div>
+<div id="sag"><button id="kay">Kaydet (video)</button><button id="tam">Tam ekran</button></div></header>
+<div id="sahne"><canvas id="cv"></canvas><div id="msj" role="status"></div><div id="menu"><select id="tur" aria-label="Çalgı"></select><button id="sil">Sil</button></div>
+<div id="kapi"><div><h2>Neye vurursan o davul olur.</h2><p>Kamerayı çalacağın yere çevir ve sabitle. Koltuk, masa, kutu fark etmez. Görüntü ve ses kendi cihazında işlenir, hiçbir yere gönderilmez.</p>
+<div class="sat" style="margin-bottom:16px"><button class="ana" id="ac">Kamerayı ve mikrofonu aç</button></div><p style="font-size:14px">Kulaklık tak: hoparlörden çıkan davulu mikrofon yeni vuruş sanabilir.</p></div></div></div>
+<aside><div id="p-kur"><h2>Seti kur</h2><p>Otomatik kur'a bas, çalacağın alanı çerçevele. Ya da görüntüye tıklayıp tek tek ekle. Sürükle: taşı. Kenar noktası: boyut.</p>
+<div class="sat" style="margin-top:9px"><button class="ana" id="oto">Otomatik kur</button><button id="hiz">Kamera kaydı, hizala</button><button id="tem">Temizle</button></div></div>
+<div id="p-ogret" hidden><h2 id="ob">Vurarak öğret</h2><p id="oy"></p><div class="sat" style="margin-top:9px"><button class="ana" id="obas">Başlat</button><button id="oatla" hidden>Bunu atla</button></div></div>
+<div id="p-cal" hidden><h2>Çal</h2><p id="cy"></p></div>
+<div id="liste"></div>
+<div class="bol"><label class="a">Mikrofon seviyesi ve eşik</label><div id="mik"><i></i><u></u></div><label class="a" style="margin-top:7px"><input id="esik" type="range" min="0" max="100" value="45" aria-label="Eşik"> Sola: hafif vuruşu da duyar. Sağa: yalnız sert vuruş.</label></div>
+<label class="a">Hız / isabet: <span id="bekv"></span><input id="bek" type="range" min="0" max="80" step="5" value="35"></label>
+<div class="sat"><label class="a" style="flex:1">Davul sesi<select id="kit"><option value="akustik">Akustik</option><option value="metal">Metal</option><option value="808">808</option></select></label><label class="a" style="flex:1">Dinleme<select id="hop"><option value="0">Kulaklık</option><option value="1">Hoparlör</option></select></label></div>
+<label class="a">Ses<input id="vol" type="range" min="0" max="100" value="80"></label>
+<label class="a">Tetikleme<select id="tet"><option value="mik">Mikrofon + kamera (önerilen)</option><option value="kam">Yalnız kamera (sessiz vuruş)</option></select></label>
+<label class="a">Kamera<select id="kam"></select></label><label class="a"><input type="checkbox" id="ayna"> Görüntüyü aynala</label>
+<div class="bol"><h2>Kayıtlı setler</h2><div class="sat"><select id="set" style="flex:1;min-width:0"></select><button id="syuk">Aç</button><button id="ssil">Sil</button></div><div class="sat" style="margin-top:7px"><input id="sad" placeholder="Salon" aria-label="Set adı" maxlength="24" style="flex:1;min-width:0;font:inherit;background:#141f1b;color:var(--iplik);border:1px solid var(--cizgi);border-radius:8px;padding:8px"><button id="skay">Sakla</button></div></div></aside>
+<footer><div id="say">0<small>vuruş</small></div><canvas id="serit"></canvas></footer></div>
+<script src="algi.js"></script><script src="goruntu.js"></script><script src="ses.js"></script><script src="app.js"></script></body></html>
