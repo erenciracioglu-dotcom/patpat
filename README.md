@@ -14,7 +14,7 @@ Kulaklık önerilir. Kamera görüntüsü ve ses cihazından çıkmaz.
 
 ## English
 
-Whatever you hit becomes a drum. Point a camera at a sofa, a table or a box, place drums on the picture, teach each one with six hits, then play. The microphone catches the moment of the hit; frame differences and the learned motion trace decide which drum it was. The interface is in Turkish. Video and audio never leave your device.
+Whatever you hit becomes a drum. Point a camera at a sofa, a table or a box, place drums on the picture, teach each one with six hits, then play. A drum sounds only when the microphone and the camera agree: the mic catches the moment of the hit, and the learned motion trace confirms it and decides which drum it was. The interface is in Turkish. Video and audio never leave your device.
 
 ## Nasıl çalışıyor / How it works
 

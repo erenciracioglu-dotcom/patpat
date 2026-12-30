@@ -1,17 +1,17 @@
 // Sentez davullar + mikrofon vurus algilayici
 (function(root){
 const WORK=`class Vur extends AudioWorkletProcessor{
-constructor(){super();this.hp=0;this.px=0;this.f=0;this.s=1e-4;this.last=-1;this.col=0;this.lp=[0,0,0,0];this.b=[0,0,0,0,0];this.pk=0;this.thr=.02;this.duck=0;this.lv=0;this.c=0;
+constructor(){super();this.hp=0;this.px=0;this.f=0;this.s=1e-4;this.last=-1;this.col=0;this.lp=[0,0,0,0];this.b=[0,0,0,0,0];this.pk=0;this.thr=.0015;this.nz=.003;this.sp=0;this.duck=0;this.lv=0;this.c=0;
 this.port.onmessage=e=>{if(e.data.thr!==undefined)this.thr=e.data.thr;if(e.data.duck!==undefined)this.duck=Math.max(this.duck,e.data.duck);};}
 process(inp){const x=inp[0]&&inp[0][0];if(!x)return true;const R=sampleRate,al=[150,400,1000,3000].map(f=>1-Math.exp(-6.283*f/R)),dd=Math.exp(-1/(R*.09)),fd=Math.exp(-1/(R*.004)),sd=1-Math.exp(-1/(R*.05));
 for(let i=0;i<x.length;i++){const v=x[i];this.hp=.995*(this.hp+v-this.px);this.px=v;const a=Math.abs(this.hp);this.f=Math.max(a,this.f*fd);this.duck*=dd;
 const T=currentTime+i/R;
 if(this.col>0){let p=this.hp,k=0;for(;k<4;k++){this.lp[k]+=al[k]*(this.hp-this.lp[k]);}
 const L=this.lp;const q=[L[0],L[1]-L[0],L[2]-L[1],L[3]-L[2],this.hp-L[3]];for(k=0;k<5;k++)this.b[k]+=q[k]*q[k];this.pk=Math.max(this.pk,a);
-if(--this.col===0){this.port.postMessage({t:this.last,pk:this.pk,b:this.b.map(Math.sqrt)});}}
-else if(this.f>this.thr*(1+this.duck)&&this.f>this.s*2.6&&T-this.last>.06){this.last=T;this.col=Math.round(R*.005);this.b=[0,0,0,0,0];this.lp=[0,0,0,0];this.pk=0;}
-this.s+=(this.f-this.s)*sd;this.lv=Math.max(this.lv,a);}
-if(++this.c%12===0){this.port.postMessage({lv:this.lv});this.lv=0;}return true;}}
+if(--this.col===0){this.sp=Math.max(this.sp,this.pk);this.port.postMessage({t:this.last,pk:this.pk,snr:this.pk/this.nz,b:this.b.map(Math.sqrt)});}}
+else if(this.f>this.thr*(1+this.duck)&&this.f>this.nz*(3+this.duck)&&this.f>this.s*1.9&&(T-this.last>.06||(T-this.last>.02&&this.f>this.sp*3))){this.sp=this.f;this.last=T;this.col=Math.round(R*.005);this.b=[0,0,0,0,0];this.lp=[0,0,0,0];this.pk=0;}
+this.s+=(this.f-this.s)*sd;this.nz+=(this.f-this.nz)*(this.f<this.nz?.0004:.000004);if(this.nz<.0002)this.nz=.0002;this.lv=Math.max(this.lv,a);}
+if(++this.c%12===0){this.port.postMessage({lv:this.lv,nz:this.nz});this.lv=0;}return true;}}
 registerProcessor('vur',Vur);`;
 class Ses{
   constructor(){this.ctx=null;this.kit='akustik';}
@@ -28,7 +28,7 @@ class Ses{
     await c.resume();}
   async mik(stream){const c=this.ctx;await c.audioWorklet.addModule(URL.createObjectURL(new Blob([WORK],{type:'text/javascript'})));
     this.src=c.createMediaStreamSource(stream);this.w=new AudioWorkletNode(c,'vur',{numberOfOutputs:0});this.src.connect(this.w);
-    this.w.port.onmessage=e=>{if(e.data.lv!==undefined)this.onlv&&this.onlv(e.data.lv);else this.onvur&&this.onvur(e.data);};}
+    this.w.port.onmessage=e=>{if(e.data.lv!==undefined)this.onlv&&this.onlv(e.data.lv,e.data.nz);else this.onvur&&this.onvur(e.data);};}
   gecikme(){const c=this.ctx;return c?((c.baseLatency||0)+(c.outputLatency||0))*1000:0;}
   // Astra'nin sesleri: astra/sesler.js, arka planda bir worker icinde uretilir (indirme ~20 KB)
   yukle(ilk,bitti){const c=this.ctx;this.orn={};const w=new Worker('uret.js');

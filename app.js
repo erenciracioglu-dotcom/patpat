@@ -7,11 +7,11 @@ const MOBIL=matchMedia('(pointer:coarse)').matches;if(MOBIL)$('hop').value='1';
 const vid=document.createElement('video');vid.muted=true;vid.playsInline=true;
 const kc=document.createElement('canvas');kc.width=W;kc.height=H;const kx=kc.getContext('2d',{willReadFrequently:true});
 const cv=$('cv'),cx=cv.getContext('2d'),sr=$('serit'),sx=sr.getContext('2d');
-const algi=new Algi(W,H),ses=new Ses(),gri=new Uint8Array(N);
-let pads=[],no=1,mod='kur',sec=null,akis=null,say=0,vur=[],parca=[],ref0=null,ogr=null,otoAlan=null,otoBekle=false,sonKare=0,fps=0,lastCam={};
+const algi=new Algi(W,H),fz=new Fuzyon(algi),ses=new Ses(),gri=new Uint8Array(N);
+let pads=[],no=1,mod='kur',sec=null,akis=null,say=0,vur=[],parca=[],ref0=null,ogr=null,otoAlan=null,otoBekle=false,sonKare=0,fps=0;
 let R={x:0,y:0,w:1,h:1};
 const mesaj=(m,s=3500)=>{const e=$('msj');e.textContent=m;e.style.display=m?'block':'none';clearTimeout(mesaj.t);if(m&&s)mesaj.t=setTimeout(()=>e.style.display='none',s);};
-const kur=()=>{algi.setPads(pads.map(p=>({...p,kick:p.tur==='kick'})));listele();};
+const kur=()=>{pads.forEach(p=>p.kick=p.tur==='kick');algi.setPads(pads);fz.pads(pads);listele();};
 function yeniPad(x,y,tur,rx=.065,ry=.085){tur=tur||SIRA.find(t=>!pads.some(p=>p.tur===t))||'snare';const p={id:no++,x,y,rx,ry,tur,ref:null,ses:null,isik:0};pads.push(p);return p;}
 function listele(){const l=$('liste');l.innerHTML='';pads.forEach((p,i)=>{const d=document.createElement('div');d.className=p===sec?'sec':'';d.innerHTML=`<b style="background:${T[p.tur][1]}"></b>${T[p.tur][0]}<span>${p.ref?'öğrenildi':'tuş '+(i<9?i+1:'-')}</span>`;d.onclick=()=>{sec=p;ses.cal(p.tur,.8);p.isik=1;listele();};l.append(d);});}
 // ---- kamera
@@ -22,50 +22,51 @@ async function ac(id,camOnly){
   const st=await navigator.mediaDevices.getUserMedia({video:v});akis=st;vid.srcObject=st;await vid.play();algi.prev=null;
 }
 async function mik(){if(ses.ms)ses.ms.getTracks().forEach(t=>t.stop());if(ses.src)ses.src.disconnect();
-  ses.ms=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:$('hop').value==='1',noiseSuppression:false,autoGainControl:false}});await ses.mik(ses.ms);esik();}
+  ses.ms=await navigator.mediaDevices.getUserMedia({audio:{...($('micr').value?{deviceId:{exact:$('micr').value}}:{}),echoCancellation:$('hop').value==='1',noiseSuppression:false,autoGainControl:false}});await ses.mik(ses.ms);esik();}
 $('ac').onclick=async()=>{const b=$('ac');b.disabled=true;
   try{await ses.ac();ses.yukle(ses.kit,k=>{if(!k)mesaj('Davul sesleri üretilemedi, basit seslerle devam.');});await ac();}catch(e){b.disabled=false;mesaj(e.name==='NotAllowedError'?'Kamera izni verilmedi. Adres çubuğundaki kamera simgesinden izin ver, sonra yeniden dene.':'Kamera açılamadı: '+e.message+'. Başka bir program kullanıyor olabilir.',0);return;}
   try{await mik();}catch(e){$('tet').value='kam';mesaj('Mikrofon açılamadı, yalnız kamerayla devam ediyorum.',6000);}
-  $('kapi').remove();const d=(await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind==='videoinput');$('kam').innerHTML='';d.forEach((x,i)=>$('kam').append(new Option(x.label||'Kamera '+(i+1),x.deviceId)));
+  $('kapi').remove();const hd=await navigator.mediaDevices.enumerateDevices(),d=hd.filter(x=>x.kind==='videoinput');$('micr').innerHTML='';hd.filter(x=>x.kind==='audioinput').forEach((x,i)=>$('micr').append(new Option(x.label||'Mikrofon '+(i+1),x.deviceId)));$('kam').innerHTML='';d.forEach((x,i)=>$('kam').append(new Option(x.label||'Kamera '+(i+1),x.deviceId)));
   if(MOBIL&&navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{});
   const c=akis.getVideoTracks()[0].getSettings().deviceId;if(c)$('kam').value=c;kareDongu();requestAnimationFrame(ciz);modSec('kur');};
 $('kam').onchange=()=>ac($('kam').value,true).catch(e=>mesaj('Bu kamera açılamadı: '+e.message));
-$('hop').onchange=()=>mik().catch(()=>{});
-function kareDongu(){const f=()=>{kare(performance.now());sonra();};const sonra=()=>vid.requestVideoFrameCallback?vid.requestVideoFrameCallback(f):setTimeout(f,16);sonra();}
+$('hop').onchange=$('micr').onchange=()=>mik().catch(e=>mesaj('Mikrofon açılamadı: '+e.message));
+function kareDongu(){const f=()=>{try{kare(performance.now());}finally{sonra();}};const sonra=()=>vid.requestVideoFrameCallback?vid.requestVideoFrameCallback(f):setTimeout(f,16);sonra();}
 function kare(t){if(vid.readyState<2)return;kx.drawImage(vid,0,0,W,H);const d=kx.getImageData(0,0,W,H).data;for(let i=0;i<N;i++)gri[i]=(d[i*4]*77+d[i*4+1]*150+d[i*4+2]*29)>>8;
-  if(sonKare)fps+=(1000/Math.max(4,t-sonKare)-fps)*.05;sonKare=t;algi.frame(gri,t);if($('tet').value==='kam')kameraTetik(t);}
+  if(sonKare)fps+=(1000/Math.max(4,t-sonKare)-fps)*.05;sonKare=t;algi.frame(gri,t);if(mod==='ogret')ogrKare(t);kararVer(t);}
 // ---- tetikleme
-function kameraTetik(t){const h=algi.hist;if(h.length<4)return;const a=h[h.length-1],b=h[h.length-2];let en=null;
-  algi.pads.forEach((o,i)=>{const e=Math.max(b.e[i]-.7*b.slow[i],0)/(o.peak*.6+6);if(e>.55&&b.e[i]>a.e[i]&&b.e[i]>=h[h.length-3].e[i]&&t-(lastCam[o.id]||0)>140&&(!en||e>en.e))en={e,o};});
-  if(!en||(mod==='cal'&&t-(lastCam.h||0)<70))return;lastCam[en.o.id]=lastCam.h=t;const v=Math.min(1,.45+en.e*.4);
-  if(mod==='ogret'){ogrVurus({b:null},v);return;}if(mod==='cal')calPad(pads.find(p=>p.id===en.o.id),v);}
-ses.onlv=v=>{$('mik').firstChild.style.transform=`scaleX(${Math.min(1,Math.pow(v,.4))})`;};
-ses.onvur=m=>{if($('tet').value==='kam')return;const thr=esikDeg(),v=Math.min(1,.35+.65*Math.sqrt(Math.min(1,(m.pk-thr)/(thr*9+.12))));
-  const once=Math.max(0,(ses.ctx.currentTime-m.t)*1000);
-  setTimeout(()=>{if(mod==='cal')tahminCal(m,v);else if(mod==='ogret')ogrVurus(m,v);},Math.max(0,+$('bek').value-once));};
-const birim=b=>{const l=b.map(x=>Math.log(x+1e-4)),m=l.reduce((a,c)=>a+c)/5;return l.map(x=>x-m);};
-function tahminCal(m,v){if(!pads.length)return;const r=algi.tahmin();const s=m.b&&birim(m.b);
-  for(const x of r){const p=pads.find(q=>q.id===x.id);x.pad=p;if(s&&p.ses){let d=9;for(const q of p.ses){let e=0;for(let k=0;k<5;k++)e+=(q[k]-s[k])**2;d=Math.min(d,Math.sqrt(e));}x.p*=.45+.55*Math.exp(-d*.55);}}
-  const el=r.filter(x=>!x.kick).sort((a,b)=>b.p-a.p)[0],ay=r.filter(x=>x.kick).sort((a,b)=>b.geo-a.geo)[0];
-  let k=ay&&ay.geo>.35;
-  // ayak hareketli, el izi ogrenilenlere hic benzemiyorsa: yalniz kick
-  let e=!!el;if(k&&el){const ogrendi=pads.some(p=>p.tur!=='kick'&&p.ref);if(ogrendi?el.ref<el.pad.esik:el.geo<.3)e=false;}
-  if(e)calPad(el.pad,v);if(k)calPad(ay.pad,v);}
+// Karar algi.js/Fuzyon'da: ses VE goruntu birlikte
+ses.onlv=(v,nz)=>{ses.nz=nz;$('mik').firstChild.style.transform=`scaleX(${Math.min(1,Math.pow(v,.4))})`;esikCiz();};
+ses.onvur=m=>{if($('tet').value==='kam')return;const once=Math.max(0,(ses.ctx.currentTime-m.t)*1000),o={t:performance.now()-once,pk:m.pk,snr:m.snr,b:m.b,v:.6};
+  sesT=performance.now();if(mod==='ogret'){if(ogr&&!ogr.bekle)ogr.bekle=o;return;}if(mod!=='cal')return;
+  fz.olay(o);setTimeout(()=>kararVer(performance.now()),Math.max(0,fz.bek-once)+1);};
+let sesT=0;
+function siddet(p,pk){const r=p.pk?pk/p.pk:Math.min(2,pk/((ses.nz||.003)*40));return Math.max(.3,Math.min(1,.62+.32*Math.log2(Math.max(.2,r))));}
+function kararVer(t){if(mod!=='cal'||!pads.length)return;fz.hep=$('tet').value==='kam';const K=fz.kuyruk.slice();
+  for(const c of fz.isle(t)){const o=K.length&&c.neden==='ikisi'?K.reduce((a,b)=>b.pk>a.pk?b:a):null;calPad(c.p,o?siddet(c.p,o.pk):.75);}}
+const NOT={ikisi:'Ses ve vuruş birlikte: çaldım.',goruntu:'Vuruşu gördüm: çaldım.',hareketsiz:'Ses duydum ama vuruş görmedim: çalmadım.',zayif:'Vuruş gördüm ama ses çok zayıf: çalmadım.'};
+setInterval(()=>{if(mod!=='cal'&&mod!=='ogret')return;const t=performance.now();$('l-ses').className=t-sesT<180?'yan':'';$('l-gor').className=algi.hist.length&&algi.hareket()>N*.02?'yan':'';
+  if(mod==='cal'){const n=fz.sonNot;$('karar').textContent=n?NOT[n.n]:'Vuruş bekliyorum.';const c={};fz.iz.forEach(q=>c[q.n]=(c[q.n]||0)+1);$('sayac').textContent=`Çalınan ${(c.ikisi||0)+(c.goruntu||0)}, vuruş görülmediği için elenen ${c.hareketsiz||0}, sesi zayıf kalan ${c.zayif||0}`;}},80);
 function calPad(p,v){if(!p)return;ses.cal(p.tur,v,$('hop').value==='1'?5:0);p.isik=1;p.v=v;say++;$('say').firstChild.nodeValue=say;const t=performance.now();vur.push({t,tur:p.tur,v});if(vur.length>300)vur.shift();
   for(let i=0;i<9;i++){const a=Math.random()*6.283,h=.6+Math.random()*1.4;parca.push({p,a,h,t,u:Math.random()});}if(parca.length>250)parca.splice(0,parca.length-250);}
 // ---- ogretme
-function ogrBasla(){const s=pads.slice();if(!s.length){mesaj('Önce 1. adımda en az iki davul yerleştir.');return;}pads.forEach(p=>{p.ref=null;p.ses=null;});kur();ogr={s,i:0,n:0};ogrYaz();}
+function ogrBasla(){const s=pads.slice();if(!s.length){mesaj('Önce 1. adımda en az iki davul yerleştir.');return;}pads.forEach(p=>{['ref','ses','mags','pks','pk','mag','esik','sagir'].forEach(k=>p[k]=null);});kur();ogr={s,i:0,n:0};ogrYaz();}
 function ogrYaz(){const o=ogr;$('oatla').hidden=!o;$('obas').textContent=o?'Baştan başla':'Başlat';
   if(!o){$('ob').textContent='Vurarak öğret';$('oy').textContent=`Her davula ${OGR} kez vuracaksın. Program elinin o vuruştaki izini ve sesini öğrenir. İsabet için en etkili adım bu.`;return;}
   const p=o.s[o.i];$('ob').textContent=T[p.tur][0];$('oy').textContent=`İşaretli yere ${OGR-o.n} kez daha vur. Çalarken nasıl vuracaksan öyle, aralarda yarım saniye bekle.`;}
-function ogrVurus(m,v){if(!ogr)return;const t=performance.now();if(t-(ogr.t||0)<220)return;ogr.t=t;const p=ogr.s[ogr.i];(p.ref??=[]).push(algi.sig());if(m.b)(p.ses??=[]).push(birim(m.b));
-  ses.cal(p.tur,v,$('hop').value==='1'?5:0);p.isik=1;p.v=v;if(++ogr.n>=OGR)ogrIleri();else ogrYaz();}
-function ogrIleri(){const p=ogr.s[ogr.i];if(p.ref){let s=0,c=0;for(let a=0;a<p.ref.length;a++)for(let b=0;b<a;b++){let q=0;for(let k=0;k<p.ref[a].length;k++)q+=p.ref[a][k]*p.ref[b][k];s+=q;c++;}p.esik=c?s/c*.72:0;}
-  ogr.n=0;ogr.t=performance.now()+500;if(++ogr.i>=ogr.s.length){ogr=null;kur();ogrYaz();mesaj('Öğrendim. Çalabilirsin!');modSec('cal');}else{listele();ogrYaz();}}
+function ogrKare(t){if(!ogr)return;const p=ogr.s[ogr.i],i=pads.indexOf(p);if(i<0)return;ogr.bas??=t;if(t<(ogr.t||0)){ogr.bekle=null;return;}
+  const o=ogr.bekle,e=algi.yerel(i);
+  if(o){const y=t-o.t;if(y<fz.bek)return;if(e>2.2){ogr.bekle=null;ogrAl(p,o,t);}else if(y>fz.sabir){ogr.bekle=null;$('oy').textContent='Ses duydum ama işaretli yerde hareket görmedim, saymadım. İşaretin yeri doğru mu? Kaldı: '+(OGR-ogr.n);}return;}
+  // mikrofon bu davulu hic duymuyorsa goruntuyle ogren
+  if(!(p.pks&&p.pks.length)&&t-ogr.bas>4000){const h=algi.hist;if(h.length>3){const a=h[h.length-1].e[i],b=h[h.length-2].e[i],c=h[h.length-3].e[i];if(b>5&&b>a&&b>=c)ogrAl(p,null,t);}}}
+function ogrAl(p,o,t){ogr.t=t+260;(p.ref??=[]).push(algi.sig());(p.mags??=[]).push(algi.hareket());p.pks??=[];if(o){p.pks.push(o.pk);(p.ses??=[]).push(Fuzyon.birim(o.b));}
+  ses.cal(p.tur,.75,$('hop').value==='1'?5:0);p.isik=1;p.v=.75;if(++ogr.n>=OGR)ogrIleri();else ogrYaz();}
+function ogrIleri(){const p=ogr.s[ogr.i];Fuzyon.ozet(p);
+  ogr.bas=null;ogr.bekle=null;ogr.n=0;ogr.t=performance.now()+700;if(++ogr.i>=ogr.s.length){ogr=null;kur();ogrYaz();const sg=pads.filter(p=>p.sagir).map(p=>T[p.tur][0]);mesaj(sg.length?'Öğrendim. Mikrofon şunları duymuyor, onları görüntüyle çalacağım: '+sg.join(', '):'Öğrendim. Çalabilirsin!',7000);modSec('cal');}else{listele();ogrYaz();}}
 $('obas').onclick=ogrBasla;$('oatla').onclick=()=>ogr&&ogrIleri();
 // ---- mod
 function modSec(m){if(m!=='kur')kur();if(m!=='ogret')ogr=null;mod=m;otoBekle=false;$('menu').style.display='none';if(m!=='kur')sec=null;document.querySelectorAll('#adim button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===m));
-  for(const k of ['kur','ogret','cal'])$('p-'+k).hidden=k!==m;ogrYaz();$('cy').textContent=(pads.some(p=>p.ref)?'Vur, çalsın. ':'Henüz öğretmedin; bu haliyle davulları sık karıştırır. ')+'Boşluk tuşu kick, 1-9 davulları çalar.';if(m==='cal'){say=0;$('say').firstChild.nodeValue=0;}listele();}
+  for(const k of ['kur','ogret','cal'])$('p-'+k).hidden=k!==m;$('p-karar').hidden=m!=='cal';$('canli').hidden=m==='kur';ogrYaz();$('cy').textContent=(pads.some(p=>p.ref)?'Vur, çalsın. ':'Henüz öğretmedin; bu haliyle davulları sık karıştırır. ')+'Boşluk tuşu kick, 1-9 davulları çalar.';if(m==='cal'){fz.kuyruk=[];fz.iz=[];fz.sonNot=null;say=0;$('say').firstChild.nodeValue=0;}listele();}
 document.querySelectorAll('#adim button').forEach(b=>b.onclick=()=>modSec(b.dataset.a));
 // ---- kurulum etkilesimi
 const ayna=()=>$('ayna').checked;
@@ -91,19 +92,20 @@ function griAl(){hx.drawImage(vid,0,0,HW,HH);const d=hx.getImageData(0,0,HW,HH).
 function hizala(){if(!ref0){mesaj('Önce bir set sakla; hizalama o andaki görüntüyle kıyaslıyor.');return;}const y=griAl(),r=Goruntu.hizala(ref0,y,HW,HH);
   if(!r){mesaj('Görüntü çok değişmiş, hizalayamadım. Davulları elle taşı ya da yeniden kur.',6000);return;}
   let k=0;for(const p of pads){const [a,b]=r.uygula(p.x,p.y);k=Math.max(k,Math.hypot(a-p.x,b-p.y));p.x=a;p.y=b;p.rx*=r.olcek;p.ry*=r.olcek;}
-  ref0=y;const cok=k>.035;if(cok)pads.forEach(p=>{p.ref=null;p.ses=null;});kur();mesaj(k<.004?'Kamera zaten aynı yerde.':cok?'Set yeni görüntüye oturdu. Açı değiştiği için 2. adımda yeniden öğret.':'Set hizalandı, öğrettiklerin geçerli.',6000);}
+  ref0=y;const cok=k>.035;if(cok)pads.forEach(p=>{p.ref=null;p.ses=null;p.esik=0;p.sagir=false;p.pk=0;});kur();mesaj(k<.004?'Kamera zaten aynı yerde.':cok?'Set yeni görüntüye oturdu. Açı değiştiği için 2. adımda yeniden öğret.':'Set hizalandı, öğrettiklerin geçerli.',6000);}
 $('hiz').onclick=hizala;
 const DEP='patpat.setler',oku=()=>{try{return JSON.parse(localStorage.getItem(DEP))||{};}catch(e){return {};}};
 const b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s);},ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const setler=()=>{const s=$('set'),o=oku();s.innerHTML='';Object.keys(o).forEach(k=>s.append(new Option(k,k)));if(!s.length)s.append(new Option('Henüz yok',''));};
 $('skay').onclick=()=>{if(!pads.length||!akis){mesaj('Saklanacak davul yok.');return;}const ad=$('sad').value.trim()||'Salon',o=oku();ref0=griAl();
-  o[ad]={g:b64(ref0),p:pads.map(p=>({x:p.x,y:p.y,rx:p.rx,ry:p.ry,tur:p.tur,esik:p.esik,ses:p.ses,ref:p.ref&&p.ref.map(r=>{const m=Math.max(...r)||1;return [m,b64(Uint8Array.from(r,v=>v/m*255))];})}))};
+  o[ad]={s:2,g:b64(ref0),p:pads.map(p=>({x:p.x,y:p.y,rx:p.rx,ry:p.ry,tur:p.tur,esik:p.esik,mag:p.mag,pk:p.pk,sagir:p.sagir,ses:p.ses,ref:p.ref&&p.ref.map(r=>{const m=Math.max(...r)||1;return [m,b64(Uint8Array.from(r,v=>v/m*255))];})}))};
   try{localStorage.setItem(DEP,JSON.stringify(o));setler();$('set').value=ad;mesaj('“'+ad+'” saklandı.');}catch(e){mesaj('Saklanamadı: yer kalmadı. Eski bir seti sil.');}};
-$('syuk').onclick=()=>{const s=oku()[$('set').value];if(!s||!akis)return;pads=s.p.map(p=>({...p,id:no++,isik:0,ref:p.ref&&p.ref.map(([m,b])=>Float32Array.from(ub(b),v=>v/255*m))}));ref0=ub(s.g);sec=null;menu();kur();hizala();};
+$('syuk').onclick=()=>{const s=oku()[$('set').value];if(!s||!akis)return;pads=s.p.map(p=>({...p,id:no++,isik:0,ses:s.s===2?p.ses:null,ref:s.s===2&&p.ref&&p.ref.map(([m,b])=>Float32Array.from(ub(b),v=>v/255*m))}));ref0=ub(s.g);sec=null;menu();kur();hizala();if(s.s!==2)mesaj('Bu set eski sürümden. 2. adımda yeniden öğret.',7000);};
 $('ssil').onclick=()=>{const o=oku(),k=$('set').value;if(o[k]&&confirm('“'+k+'” silinsin mi?')){delete o[k];localStorage.setItem(DEP,JSON.stringify(o));setler();}};setler();
 // ---- ayarlar
-const esikDeg=()=>.004*Math.pow(60,$('esik').value/100);function esik(){const v=esikDeg();ses.w&&ses.w.port.postMessage({thr:v});$('mik').lastChild.style.left=Math.pow(v,.4)*100+'%';}$('esik').oninput=esik;esik();
-$('bek').oninput=()=>$('bekv').textContent=$('bek').value+' ms bekler';$('bek').oninput();$('kit').onchange=()=>{ses.kit=$('kit').value;ses.cal('snare',.8);};$('vol').oninput=()=>ses.ana&&(ses.ana.gain.value=$('vol').value/100);
+function esik(){fz.hassas=Math.pow(2,(50-$('esik').value)/22);ses.w&&ses.w.port.postMessage({thr:.0015/Math.min(1.5,fz.hassas)});esikCiz();}
+function esikCiz(){const k=pads.filter(p=>p.pk).map(p=>p.pk*.35/fz.hassas),v=k.length?Math.min(...k):(ses.nz||.003)*7/fz.hassas;$('mik').lastChild.style.left=Math.min(99,Math.pow(v,.4)*100)+'%';}$('esik').oninput=esik;esik();
+$('bek').oninput=()=>{fz.bek=+$('bek').value;$('bekv').textContent=$('bek').value+' ms bekler';};$('bek').oninput();$('kit').onchange=()=>{ses.kit=$('kit').value;ses.cal('snare',.8);};$('vol').oninput=()=>ses.ana&&(ses.ana.gain.value=$('vol').value/100);
 if(!document.documentElement.requestFullscreen)$('tam').hidden=true;
 $('tam').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
 let rec=null;$('kay').onclick=()=>{if(rec){rec.stop();return;}if(!akis)return;const s=cv.captureStream(60);s.addTrack(ses.kayit.stream.getAudioTracks()[0]);const c=[],tip=['video/webm;codecs=vp9,opus','video/webm','video/mp4'].find(t=>MediaRecorder.isTypeSupported(t));if(!tip){mesaj('Bu tarayıcı video kaydını desteklemiyor.');return;}rec=new MediaRecorder(s,{mimeType:tip,videoBitsPerSecond:9e6});rec.ondataavailable=e=>c.push(e.data);
@@ -129,3 +131,12 @@ function seritCiz(t,o){const b=sr.getBoundingClientRect();if(sr.width!==(b.width
   const L=[...new Set(pads.map(p=>p.tur))],n=Math.max(1,L.length),sh=b.height/n;sx.setLineDash([2,8]);sx.strokeStyle='#48604f';sx.lineWidth=1;L.forEach((_,i)=>{sx.beginPath();sx.moveTo(0,(i+.5)*sh);sx.lineTo(b.width-120,(i+.5)*sh);sx.stroke();});sx.setLineDash([]);
   sx.lineCap='round';for(const v of vur){const x=b.width-124-(t-v.t)/7000*(b.width-124),i=L.indexOf(v.tur);if(x<0||i<0)continue;sx.strokeStyle=T[v.tur][1];sx.lineWidth=2+v.v*3;const h=Math.min(sh,18)*.45*(.4+v.v*.6);sx.beginPath();sx.moveTo(x,(i+.5)*sh-h);sx.lineTo(x,(i+.5)*sh+h);sx.stroke();}
   sx.fillStyle='#a9b5a4';sx.font='12px "Segoe UI",sans-serif';sx.textAlign='right';sx.fillText('kamera '+fps.toFixed(0)+' kare/sn',b.width,24);sx.fillText('ses çıkışı ~'+ses.gecikme().toFixed(0)+' ms',b.width,42);}
+
+// ---- teshis kaydi: ham kamera + mikrofon + kararlar (yalniz bu bilgisayara iner)
+$('tes').onclick=()=>{if(!akis||!ses.ms)return;const tip=['video/webm;codecs=vp8,opus','video/webm','video/mp4'].find(t=>MediaRecorder.isTypeSupported(t)),c=[],b=$('tes'),t0=performance.now();b.disabled=true;
+  const r=new MediaRecorder(new MediaStream([akis.getVideoTracks()[0],ses.ms.getAudioTracks()[0]]),{mimeType:tip,videoBitsPerSecond:5e6});r.ondataavailable=e=>c.push(e.data);
+  const ver=(bl,ad)=>{const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=ad;a.click();};
+  r.onstop=()=>{ver(new Blob(c,{type:tip.split(';')[0]}),'patpat-teshis.'+(tip.includes('mp4')?'mp4':'webm'));
+    const j={ayna:$('ayna').checked,hop:$('hop').value,tet:$('tet').value,bek:fz.bek,hassas:fz.hassas,fps,nz:ses.nz,cikis:ses.gecikme(),mik:ses.ms.getAudioTracks()[0].getSettings(),kam:akis.getVideoTracks()[0].getSettings(),pads:pads.map(({x,y,rx,ry,tur,esik,mag,pk,sagir})=>({x,y,rx,ry,tur,esik,mag,pk,sagir})),iz:fz.iz.filter(q=>q.t>t0).map(q=>({n:q.n,t:q.t-t0})),vur:vur.filter(q=>q.t>t0).map(q=>({tur:q.tur,t:q.t-t0}))};
+    setTimeout(()=>ver(new Blob([JSON.stringify(j)],{type:'application/json'}),'patpat-teshis.json'),600);b.disabled=false;b.textContent='Teşhis kaydı al (20 sn)';mesaj('İki dosya indi: patpat-teshis video ve json.',7000);};
+  r.start(500);let k=20;b.textContent='Kaydediyor: 20';const z=setInterval(()=>{b.textContent='Kaydediyor: '+--k;if(k<=0){clearInterval(z);r.stop();}},1000);};
