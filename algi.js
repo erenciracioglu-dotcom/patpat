@@ -42,6 +42,7 @@ class Algi{
     H.forEach((f,i)=>{const g=f.grid,m=this.mask;for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){let v=0,c=0;
       for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const X=x+b,Y=y+a;if(X<0||Y<0||X>=gw||Y>=gh)continue;const q=(a?1:2)*(b?1:2);v+=q*g[Y*gw+X];c+=q;}
       out[i*N+y*gw+x]=Math.sqrt(v/c)*m[y*gw+x]*(i===H.length-1?1.3:1);}});
+    let mo=0,ms=0;for(let k=0;k<out.length;k++){const w=this.mask[k%N];mo+=out[k];ms+=w;}mo/=ms||1;for(let k=0;k<out.length;k++)out[k]-=mo*this.mask[k%N];
     let s=0;for(const v of out)s+=v*v;s=Math.sqrt(s)||1;for(let i=0;i<out.length;i++)out[i]/=s;return out;
   }
   hareket(){let m=0;for(const f of this.hist.slice(-3))m=Math.max(m,f.tot);return m;} // el bolgesindeki toplam hareket
@@ -63,8 +64,9 @@ class Algi{
 // Ses ve goruntuyu birlikte degerlendirir. Tek basina hicbiri calmaya yetmez
 // (istisna: ogretirken mikrofonun duyamadigi davul, yalniz goruntuyle calisir).
 const MEDYAN=a=>{const b=[...a].sort((x,y)=>x-y);return b.length?b[b.length>>1]:0;};
+const ENV=typeof process!=='undefined'&&process.env||{},YER=+(ENV.YER||.55),MAG=+(ENV.MAG||.5),BEN=+(ENV.BEN||.75);
 class Fuzyon{
-  constructor(algi){this.a=algi;this.bek=35;this.sabir=130;this.hassas=1;this.kuyruk=[];this.son={};this.sonEl=-1e9;this.iz=[];}
+  constructor(algi){this.a=algi;this.bek=35;this.sabir=130;this.hassas=1;this.siki=1;this.kuyruk=[];this.son={};this.sonEl=-1e9;this.iz=[];}
   // p: {id,tur,kick,esik,mag,pk,ses,sagir}
   pads(p){this.p=p;}
   olay(o){this.kuyruk.push({...o,bas:o.t});if(this.kuyruk.length>8)this.kuyruk.shift();}
@@ -72,9 +74,13 @@ class Fuzyon{
     const r=this.a.tahmin(),s=b&&Fuzyon.birim(b),H=this.a.hareket();
     for(const x of r){const p=x.pad=this.p.find(q=>q.id===x.id)||{};
       if(s&&p.ses&&p.ses.length){let d=9;for(const q of p.ses){let e=0;for(let k=0;k<5;k++)e+=(q[k]-s[k])**2;d=Math.min(d,Math.sqrt(e));}x.p*=.45+.55*Math.exp(-d*.55);}
-      if(x.kick)x.v=x.e>2.5?x.geo/.35:0;
-      else if(x.ref&&p.esik)x.v=Math.min(H/((p.mag||1)*.2),x.ref/(p.esik*.78));
-      else x.v=x.e>2.5?x.geo/.32:0;}
+      // o davulun ustundeki hareket, ogretilen vurusun ne kadari?
+      const S=this.siki;
+      if(!p.ref||!p.ref.length||!p.yer){x.v=0;continue;} // ogretilmemis davul vurusla calmaz
+      // bostaki kipirdanma da ogrenildiyse esik onun ustune cikar (vurusun %85'ini gecmeden)
+      const yer=x.e/Math.max(2.5*S,p.yer*YER*S*(x.kick?1.3:1),Math.min((p.bos||0)*1.15*S,p.yer*.85));
+      if(x.kick)x.v=Math.min(yer,x.geo/.35);
+      else x.v=Math.min(yer,H/((p.mag||1)*MAG*S),x.ref/(p.esik*BEN*S));}
     const el=r.filter(x=>!x.kick).sort((a,b)=>b.p-a.p)[0],ay=r.filter(x=>x.kick).sort((a,b)=>b.v-a.v)[0];
     return {el,ay,H};}
   sesVar(o,x){const p=x.pad,k=x.v>1.15?.18:.35; // goruntu netse daha zayif ses yeter
@@ -96,7 +102,7 @@ class Fuzyon{
   // ogretilen ornekleri ozetle: benzerlik esigi, hareket buyuklugu, ses duzeyi, sagirlik
   static ozet(p){const n=p.ref?p.ref.length:0;if(!n)return;
     const y=p.ref.map((a,i)=>Math.max(...p.ref.map((b,j)=>{if(i===j)return 0;let q=0;for(let k=0;k<a.length;k++)q+=a[k]*b[k];return q;})));
-    p.esik=n>1?MEDYAN(y)*.9:.6;p.mag=MEDYAN(p.mags||[1]);const s=(p.pks||[]);p.sagir=s.length<n/2;p.pk=p.sagir?0:MEDYAN(s);}
+    p.esik=n>1?MEDYAN(y)*.9:.6;p.mag=MEDYAN(p.mags||[1]);p.yer=MEDYAN(p.yers||[]);const s=(p.pks||[]);p.sagir=s.length<n/2;p.pk=p.sagir?0:MEDYAN(s);}
 }
 root.Algi=Algi;root.Fuzyon=Fuzyon;if(typeof module!=='undefined')module.exports={Algi,Fuzyon};
 })(typeof window!=='undefined'?window:globalThis);
